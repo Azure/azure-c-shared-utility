@@ -1050,12 +1050,24 @@ static int ParseHttpResponse(const char* src, int* dst)
     return result;
 }
 
+/**
+ * @brief Appends a received frame payload to the fragmented message buffer.
+ * @param uws_client    The uws client instance.
+ * @param length        Payload length of the received frame.
+ * @param needed_bytes  Total frame size in the stream buffer, payload included.
+ * @return 0 on success, non-zero if memory could not be allocated.
+ */
 static int process_frame_fragment(UWS_CLIENT_INSTANCE *uws_client, size_t length, size_t needed_bytes)
 {
     int result;
     unsigned char* new_fragment_bytes;
     size_t realloc_size = safe_add_size_t(uws_client->fragment_buffer_count, length);
-    if (realloc_size == SIZE_MAX ||
+    if (realloc_size == 0)
+    {
+        /* realloc(ptr, 0) may free ptr and return NULL, so empty fragments with nothing accumulated are a no-op. */
+        result = 0;
+    }
+    else if (realloc_size == SIZE_MAX ||
         (new_fragment_bytes = (unsigned char*)realloc(uws_client->fragment_buffer, realloc_size)) == NULL)
     {
         /* Codes_SRS_UWS_CLIENT_01_379: [ If allocating memory for accumulating the bytes fails, uws shall report that the open failed by calling the on_ws_open_complete callback passed to uws_client_open_async with WS_OPEN_ERROR_NOT_ENOUGH_MEMORY. ]*/
