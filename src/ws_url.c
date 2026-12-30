@@ -126,7 +126,7 @@ static int parse_ws_url(const char* url, WS_URL* ws_url)
                     size_t port_length = StringToken_GetLength(token);
 
                     // Codes_SRS_WS_URL_09_011: [ If the port number fails to be parsed, the function shall fail and return NULL ]
-                    if (port == NULL || port_length == 0)
+                    if (port == NULL || port_length == 0 || port_length >= sizeof(char) * 10)
                     {
                         LogError("Failed parsing websocket url port");
                         result = MU_FAILURE;
@@ -135,7 +135,7 @@ static int parse_ws_url(const char* url, WS_URL* ws_url)
                     else
                     {
                         char port_copy[10];
-                        (void)memset(port_copy, 0, sizeof(char) * 10);
+                        (void)memset(port_copy, 0, sizeof(port_copy));
                         (void)memcpy(port_copy, port, port_length);
 
                         ws_url->port = (size_t)atoi(port_copy);
