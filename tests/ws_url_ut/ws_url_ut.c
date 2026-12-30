@@ -1473,4 +1473,36 @@ BEGIN_TEST_SUITE(ws_url_ut)
         ws_url_destroy(ws_url);
     }
 
+    // Tests_SRS_WS_URL_09_011: [ If the port number fails to be parsed, the function shall fail and return NULL ]
+    TEST_FUNCTION(ws_url_create_port_too_long_Failure)
+    {
+        // arrange
+        char* url = "wss://some.url.com:1234567890/path";
+        WS_URL_HANDLE ws_url;
+
+        umock_c_reset_all_calls();
+        STRICT_EXPECTED_CALL(mallocAndStrcpy_s(IGNORED_ARG, url));
+        STRICT_EXPECTED_CALL(StringToken_GetFirst(url + 6, strlen(url) - 6, IGNORED_ARG, 3));
+
+        // host
+        STRICT_EXPECTED_CALL(StringToken_GetDelimiter(IGNORED_ARG));
+        STRICT_EXPECTED_CALL(StringToken_GetValue(IGNORED_ARG));
+        STRICT_EXPECTED_CALL(StringToken_GetLength(IGNORED_ARG));
+        STRICT_EXPECTED_CALL(StringToken_GetNext(IGNORED_ARG, IGNORED_ARG, 3));
+
+        // port (10 digits exceeds internal port_copy buffer)
+        STRICT_EXPECTED_CALL(StringToken_GetDelimiter(IGNORED_ARG));
+        STRICT_EXPECTED_CALL(StringToken_GetValue(IGNORED_ARG));
+        STRICT_EXPECTED_CALL(StringToken_GetLength(IGNORED_ARG));
+
+        STRICT_EXPECTED_CALL(StringToken_Destroy(IGNORED_ARG));
+
+        // act
+        ws_url = ws_url_create(url);
+
+        // assert
+        ASSERT_ARE_EQUAL(char_ptr, umock_c_get_expected_calls(), umock_c_get_actual_calls());
+        ASSERT_IS_NULL(ws_url);
+    }
+
 END_TEST_SUITE(ws_url_ut)
